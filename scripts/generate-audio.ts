@@ -14,10 +14,12 @@ import { mkdirSync } from 'fs';
 dotenv.config({ path: resolve(process.cwd(), '.env') });
 
 // Constants
+// Read after dotenv.config() above, so values from .env are available here.
 const API_KEY = process.env.OPENAI_API_KEY;
 const __filename = fileURLToPath(import.meta.url);
 const SAMPLES_DIR = path.join(process.cwd(), 'public/samples');
 const DECIMAL_DIGITS = 3;
+// Subtitle chunking targets ~5s per chunk and never exceeds 7s.
 const CHUNK_DURATION = 5.000;
 const MAX_CHUNK_DURATION = 7.000;
 
@@ -75,6 +77,7 @@ function createSubtitle(startTime: number, duration: number, chunks: string[]): 
 function generateSubtitles(text: string, duration: number): Subtitle[] {
   // Split text into phrases using punctuation
   const phrases = text
+    // split() with a capture group keeps delimiters at odd indices; re-attach them to the preceding text.
     .split(/([.!?]+)/)
     .reduce((acc: string[], current, i, arr) => {
       if (i % 2 === 0) {
@@ -96,6 +99,7 @@ function generateSubtitles(text: string, duration: number): Subtitle[] {
     const phraseWordCount = phrase.trim().split(' ').length;
     const phraseDuration = phraseWordCount / wordsPerSecond;
     
+    // Flush the current chunk before it would exceed the max, or once it is long enough at a phrase boundary.
     const wouldExceedMax = currentDuration + phraseDuration > MAX_CHUNK_DURATION;
     const isShortPhrase = phraseDuration < (CHUNK_DURATION / 2);
     const hasNextPhrase = index < phrases.length - 1;
@@ -193,6 +197,8 @@ async function generateChapterDuration(storyId: string, nodes: Record<string, Co
   }
 
   const durations: Record<string, NodeDuration> = {};
+  // Shared end nodes (reached from several paths) get a "-template" entry plus a per-predecessor
+  // variant with its own start time, since the same audio plays at different offsets.
   const sharedEndNodes = findSharedEndNodes(nodes);
   
   // First generate all node data without timestamps
@@ -238,6 +244,7 @@ async function generateChapterDuration(storyId: string, nodes: Record<string, Co
     // Set timestamp for current node
     if (sharedEndNodes.has(currentNode)) {
       // For shared nodes, create path-specific variants based on previous node
+      // visited is insertion-ordered, so the second-to-last entry is the predecessor on this path.
       const prevNode = Array.from(visited).slice(-2)[0];
       if (prevNode) {
         const variantId = `${currentNode}-${prevNode}`;
@@ -317,6 +324,7 @@ async function generateChapterDuration(storyId: string, nodes: Record<string, Co
     return maxDuration;
   }
 
+  // Longest playable path through the story, i.e. the worst-case total listening time.
   const totalDuration = findMaxDuration("start", new Set(), 0);
 
   // Write duration data to file

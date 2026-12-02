@@ -1,3 +1,7 @@
+/**
+ * Decode any browser-supported audio blob and re-encode it as 16-bit PCM WAV.
+ * Output keeps the source channel count and sample rate.
+ */
 export async function convertAudioToWav(audioBlob: Blob): Promise<Blob> {
     // Create an audio context
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -53,10 +57,12 @@ export async function convertAudioToWav(audioBlob: Blob): Promise<Blob> {
         // Convert to 16-bit PCM
         const pcmData = new Int16Array(data.length);
         for (let i = 0; i < data.length; i++) {
+            // Clamp to [-1, 1]; negatives scale by 0x8000 so -1.0 maps to Int16 min.
             const s = Math.max(-1, Math.min(1, data[i] ?? 0));
             pcmData[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
         }
-        
+
+        // Read back with explicit little-endian, since WAV stores samples LE.
         const pcmDataView = new DataView(pcmData.buffer);
         for (let i = 0; i < pcmData.length; i++) {
             view.setInt16(44 + i * 2, pcmDataView.getInt16(i * 2, true), true);
@@ -68,6 +74,7 @@ export async function convertAudioToWav(audioBlob: Blob): Promise<Blob> {
     return wavBlob;
 }
 
+// Writes ASCII chunk identifiers (e.g. 'RIFF', 'fmt ', 'data') into the header.
 function writeString(view: DataView, offset: number, string: string) {
     for (let i = 0; i < string.length; i++) {
         view.setUint8(offset + i, string.charCodeAt(i));

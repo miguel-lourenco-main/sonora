@@ -6,6 +6,11 @@ interface UseStoryPlayerProps {
   nodes: Record<string, ContentNode>;
 }
 
+/**
+ * Plays a graph of story nodes, each with its own audio file. Each node's audio
+ * restarts at 0, so `currentTime` / `cumulativeTime` add the durations of finished
+ * nodes to give one continuous timeline across transitions.
+ */
 export function useStoryPlayer({ initialNodeId, nodes }: UseStoryPlayerProps) {
   const [currentNode, setCurrentNode] = useState<ContentNode>(() => {
     const node = nodes[initialNodeId];
@@ -19,8 +24,11 @@ export function useStoryPlayer({ initialNodeId, nodes }: UseStoryPlayerProps) {
   const [isAudioReady, setIsAudioReady] = useState(false);
   const [canReplay, setCanReplay] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  // Duration of the node that just finished; used as a fallback when audio duration is unavailable.
   const previousNodeDuration = useRef<number>(0);
+  // Total time of all finished nodes, i.e. the offset added to the current node's audio time.
   const lastNodeEndTime = useRef<number>(0);
+  // Set while a node swap is pending so time updates and clicks don't start a second transition.
   const isTransitioning = useRef<boolean>(false);
 
   const onTimeUpdate = useCallback(() => {
@@ -175,6 +183,7 @@ export function useStoryPlayer({ initialNodeId, nodes }: UseStoryPlayerProps) {
     setIsAudioReady(hasValidAudio);
   }, [currentNode.id, initialNodeId, nodes]);
 
+  // Choices are only offered once the node's audio has played through.
   const shouldShowChoices = useCallback((node: ContentNode) => {
     if (!node.choices) return false;
     if (!audioRef.current) return false;
@@ -224,6 +233,7 @@ export function useStoryPlayer({ initialNodeId, nodes }: UseStoryPlayerProps) {
     };
 
     audio.addEventListener('canplay', handleCanPlay);
+    // Setting src starts loading; playback is started from handleCanPlay.
     audio.src = currentNode.audioUrl;
 
     return () => {
