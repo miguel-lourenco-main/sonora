@@ -101,6 +101,8 @@ export function useAudioTimings(props: AudioTimingsProps): AudioTimingsResult {
     props.provider === 'elevenlabs' ? props.wordTimings : undefined,
   ]);
 
+  // ElevenLabs supplies real word timestamps ('precise'); OpenAI does not, so
+  // its timings are estimated from text length and audio duration.
   const syncMode: NarrationSyncMode =
     props.provider === 'elevenlabs' ? 'precise' : 'estimated';
 

@@ -23,6 +23,7 @@ SetLogLevel(-1)
 audio_path = sys.argv[1]
 out_path = sys.argv[2] if len(sys.argv) > 2 else None
 
+# Vosk expects 16 kHz mono audio; ffmpeg below resamples to match.
 SAMPLE_RATE = 16000
 model = Model(os.environ.get("VOSK_MODEL", "/tmp/asr-env/vosk-model-small-en-us-0.15"))
 rec = KaldiRecognizer(model, SAMPLE_RATE)
@@ -44,6 +45,7 @@ for i in range(0, len(data), chunk):
 res = json.loads(rec.FinalResult())
 words.extend(res.get("result", []))
 
+# s16le is 2 bytes per sample, so byte count / 2 / rate gives seconds.
 duration = len(data) / 2 / SAMPLE_RATE
 result = {
     "duration": round(duration, 3),

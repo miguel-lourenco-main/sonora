@@ -5,6 +5,7 @@ export function tokenizeNarrationText(text: string): string[] {
   return text.split(/\s+/).filter(Boolean);
 }
 
+/** Lowercase and strip punctuation, keeping word characters and apostrophes. */
 export function normalizeNarrationWord(word: string): string {
   return word.toLowerCase().replace(/[^\w']/g, '');
 }
@@ -183,6 +184,10 @@ export function alignWordTimingsToText(
   return rescaleWordTimings(evenTimings, duration);
 }
 
+/**
+ * Binary search for the last timing whose start is <= time. Returns 0 before
+ * the first word starts and -1 for empty input or negative time.
+ */
 export function findActiveWordIndex(timings: WordTiming[], time: number): number {
   if (timings.length === 0 || time < 0) {
     return -1;
@@ -234,6 +239,7 @@ export function getWordProgress(timing: WordTiming, time: number): number {
   return Math.min(1, Math.max(0, (time - timing.start) / duration));
 }
 
+// Relative speaking cost of a token: letters/digits only, minimum 1.
 function wordLengthWeight(word: string): number {
   return Math.max(1, word.replace(/[^\w']/g, '').length);
 }
@@ -306,6 +312,8 @@ export function buildPunctuationAwareWordTimings(
   });
 }
 
+// Maps playback ratio (audioTime / audioDuration) onto the word whose cumulative
+// share of the total timing span covers that ratio.
 function getAudioProgressIndex(
   timings: WordTiming[],
   audioTime: number,

@@ -22,7 +22,9 @@ compatibility_flags = ["nodejs_compat"]
 [env.production.vars]
 EOL
 
-# Add variables from .env to [env.production.vars] section if it exists
+# Add variables from .env to [env.production.vars] section if it exists.
+# Each line is split on the first '=' only (cut -d= -f1 / -f2-), and values are
+# written verbatim inside double quotes, so values containing '"' will break the TOML.
 if [ -f ".env" ]; then
     grep -v '^#' ".env" | grep -v '^$' | while read -r line; do
         key=$(echo "$line" | cut -d= -f1 | xargs)

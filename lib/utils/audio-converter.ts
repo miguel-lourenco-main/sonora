@@ -1,3 +1,5 @@
+// Decodes any browser-supported audio blob and re-encodes it as 16-bit PCM WAV.
+// Rendering goes through an OfflineAudioContext so it runs faster than real time.
 export async function convertAudioToWav(audioBlob: Blob): Promise<Blob> {
     // Create an audio context
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -68,6 +70,7 @@ export async function convertAudioToWav(audioBlob: Blob): Promise<Blob> {
     return wavBlob;
 }
 
+// Writes ASCII bytes (RIFF chunk IDs such as 'RIFF', 'fmt ', 'data') at offset.
 function writeString(view: DataView, offset: number, string: string) {
     for (let i = 0; i < string.length; i++) {
         view.setUint8(offset + i, string.charCodeAt(i));

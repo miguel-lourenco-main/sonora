@@ -9,6 +9,8 @@ type CachedItem<T> = {
 const ELEVENLABS_KEY = 'sonora.elevenlabs.apiKey';
 const VOICES_CACHE_KEY = 'sonora.voices.cache.v1';
 
+// All accessors are no-ops on the server and swallow errors (e.g. storage disabled
+// in private mode), so callers can use them unconditionally.
 export function getElevenLabsApiKey(): string | null {
   if (typeof window === 'undefined') return null;
   try {
